@@ -45,7 +45,7 @@
     "identity"
   ],
   "optional_host_permissions": [
-    "https://api.lemonsqueezy.com/*",
+    "https://api.gumroad.com/*",
     "https://www.googleapis.com/*"
   ]
 }

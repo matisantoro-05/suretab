@@ -3,7 +3,7 @@ import { parseImport } from './lib/parse.js';
 import { readBackup } from './lib/bookmarks.js';
 import { t, tabs as nTabs, groups as nGroups, applyI18n, favicon, formatDate } from './lib/i18n.js';
 import { getMeta, setMeta, bump, shouldAskReview } from './lib/meta.js';
-import { CHECKOUT_URL, PRO_PRICE } from './lib/config.js';
+import { CHECKOUT_URL, PRO_PRICE, MAX_ACTIVATIONS, SUPPORT_EMAIL } from './lib/config.js';
 import * as license from './lib/license.js';
 import * as drive from './lib/drive.js';
 
@@ -307,7 +307,7 @@ async function checkReview() {
 const LICENSE_ERRORS = {
   invalid: 'licenseInvalid',
   limit: 'licenseLimit',
-  'wrong-product': 'licenseWrong',
+  refunded: 'licenseRefunded',
   network: 'licenseNetwork'
 };
 const DRIVE_ERRORS = {
@@ -369,7 +369,7 @@ $('btn-pro').onclick = async () => {
   // Re-check the license if the last check is older than an hour.
   const p = await license.getPro();
   if (p.licenseKey && Date.now() - (p.validatedAt || 0) > 60 * 60 * 1000 &&
-      (await chrome.permissions.contains({ origins: [license.LS_ORIGIN] }))) {
+      (await chrome.permissions.contains({ origins: [license.LICENSE_ORIGIN] }))) {
     await license.validate();
     await renderPro();
   }
@@ -380,7 +380,7 @@ $('btn-buy').onclick = () => chrome.tabs.create({ url: CHECKOUT_URL });
 $('btn-activate').onclick = () =>
   busy($('btn-activate'), async () => {
     // Ask for the network permission only now, inside the click.
-    const granted = await chrome.permissions.request({ origins: [license.LS_ORIGIN] });
+    const granted = await chrome.permissions.request({ origins: [license.LICENSE_ORIGIN] });
     if (!granted) return proMsg(t('permDenied'));
     try {
       await license.activate($('license-input').value);
@@ -389,7 +389,7 @@ $('btn-activate').onclick = () =>
       await renderPro();
       toast(t('proActivated'));
     } catch (e) {
-      proMsg(t(LICENSE_ERRORS[e.code] || 'licenseInvalid'));
+      proMsg(e.code === 'limit' ? t('licenseLimit', MAX_ACTIVATIONS, SUPPORT_EMAIL) : t(LICENSE_ERRORS[e.code] || 'licenseInvalid'));
     }
   });
 

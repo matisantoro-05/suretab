@@ -306,7 +306,18 @@
     "message": "Esa clave no es válida. Revisá que la hayas copiado completa."
   },
   "licenseLimit": {
-    "message": "Esta clave ya está activa en 3 computadoras. Primero desactivala en alguna de ellas."
+    "message": "Esta clave ya se activó $ARG1$ veces. Escribinos a $ARG2$ y la reiniciamos.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "licenseRefunded": {
+    "message": "Esta compra fue reembolsada, así que la clave ya no funciona."
   },
   "licenseWrong": {
     "message": "Esa clave es de otro producto."
@@ -327,7 +338,7 @@
     "message": "Tu licencia ya no es válida (por ejemplo, después de un reembolso)."
   },
   "confirmDeactivate": {
-    "message": "¿Desactivar SureTab Pro en esta computadora? Podés volver a activarlo con tu clave."
+    "message": "¿Desactivar SureTab Pro en esta computadora? Si después lo volvés a activar, cuenta como una activación nueva."
   },
   "deactivatePro": {
     "message": "Desactivar Pro en esta computadora"

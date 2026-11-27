@@ -163,7 +163,7 @@ assert.equal(shouldAskReview({ installedAt: now, recoveries: 1 }, now), true, 'a
 assert.equal(shouldAskReview({ installedAt: now - 9e9, saves: 9, reviewPrompt: 'dismissed' }, now), false, 'never twice');
 console.log('Review prompt tests passed ✓');
 
-// ---- SureTab Pro: license ----
+// ---- SureTab Pro: license (Gumroad) ----
 const license = await imp('lib/license.js');
 const calls = [];
 let lsReply = {};
@@ -173,42 +173,56 @@ globalThis.fetch = async (url, opts = {}) => {
   if (r === 'offline') throw new TypeError('Failed to fetch');
   return { ok: (r.status || 200) < 400, status: r.status || 200, json: async () => r.body, text: async () => JSON.stringify(r.body) };
 };
-const good = { activated: true, error: null, instance: { id: 'inst-1' }, license_key: { status: 'active' }, meta: { store_id: 517981, product_id: 1508709 } };
+const okPurchase = { refunded: false, chargebacked: false, disputed: false };
+let uses = 0;
+const gumroad = (url, opts) => {
+  const q = new URLSearchParams(opts.body);
+  if (q.get('license_key') !== 'KEY-1') return { status: 404, body: { success: false, message: 'That license does not exist for the provided product.' } };
+  if (q.get('increment_uses_count') === 'true') uses++;
+  return { body: { success: true, uses, purchase: okPurchase } };
+};
 
-lsReply = { body: good };
+lsReply = gumroad;
 let p = await license.activate('  KEY-1  ');
 assert.equal(license.isProActive(p), true);
 assert.equal(p.licenseKey, 'KEY-1');
-assert.match(calls.at(-1).url, /licenses\/activate$/);
-assert.equal(new URLSearchParams(calls.at(-1).opts.body).get('license_key'), 'KEY-1');
+assert.equal(uses, 1, 'one activation counted');
+assert.match(calls.at(-1).url, /api\.gumroad\.com\/v2\/licenses\/verify$/);
+assert.equal(new URLSearchParams(calls.at(-2).opts.body).get('increment_uses_count'), 'false', 'checks first without counting');
 
-// wrong product -> rejected and activation released
-await license.deactivate();
-lsReply = (url) => (url.endsWith('activate') && !url.endsWith('deactivate') ? { body: { ...good, meta: { store_id: 1, product_id: 2 } } } : { body: { deactivated: true } });
-await assert.rejects(license.activate('OTHER'), (e) => e.code === 'wrong-product');
-assert.match(calls.at(-1).url, /deactivate$/);
-assert.equal(license.isProActive(await license.getPro()), false);
-
-// invalid / limit / offline
-lsReply = { status: 404, body: { activated: false, error: 'license_key not found.' } };
+// invalid / limit / refunded / offline
 await assert.rejects(license.activate('NOPE'), (e) => e.code === 'invalid');
-lsReply = { status: 400, body: { activated: false, error: 'This license key has reached the activation limit.' } };
-await assert.rejects(license.activate('FULL'), (e) => e.code === 'limit');
+uses = 3;
+await assert.rejects(license.activate('KEY-1'), (e) => e.code === 'limit');
+assert.equal(uses, 3, 'limit reached: no extra use counted');
+uses = 0;
+lsReply = { body: { success: true, uses: 0, purchase: { ...okPurchase, refunded: true } } };
+await assert.rejects(license.activate('KEY-1'), (e) => e.code === 'refunded');
 lsReply = 'offline';
-await assert.rejects(license.activate('X'), (e) => e.code === 'network');
+await assert.rejects(license.activate('KEY-1'), (e) => e.code === 'network');
 
-// validate: offline keeps Pro, refund (disabled) revokes it
-lsReply = { body: good };
+// validate: offline/server errors keep Pro, refund or disabled key revokes it
+lsReply = gumroad;
 await license.activate('KEY-1');
+const usesBefore = uses;
 lsReply = 'offline';
 assert.equal(license.isProActive(await license.validate()), true, 'offline keeps Pro');
 lsReply = { status: 503, body: {} };
 assert.equal(license.isProActive(await license.validate()), true, 'server error keeps Pro');
-lsReply = { body: { valid: true, license_key: { status: 'active' }, meta: good.meta } };
+lsReply = gumroad;
 assert.equal(license.isProActive(await license.validate()), true);
-lsReply = { status: 400, body: { valid: false, license_key: { status: 'disabled' }, meta: good.meta } };
-p = await license.validate();
-assert.equal(p.status, 'revoked');
+assert.equal(uses, usesBefore, 'validate never counts a use');
+lsReply = { body: { success: true, uses: 1, purchase: { ...okPurchase, chargebacked: true } } };
+assert.equal((await license.validate()).status, 'revoked', 'chargeback revokes');
+lsReply = gumroad;
+await license.activate('KEY-1');
+lsReply = { status: 404, body: { success: false, message: 'This license key has been disabled.' } };
+assert.equal((await license.validate()).status, 'revoked', 'disabled key revokes');
+// old Lemon Squeezy test license is not accepted as Pro
+await chrome.storage.local.set({ pro: { licenseKey: 'K', instanceId: 'I', status: 'active' } });
+assert.equal(license.isProActive(await license.getPro()), false);
+await license.deactivate();
+assert.equal(license.isProActive(await license.getPro()), false);
 console.log('License tests passed ✓');
 
 // ---- SureTab Pro: Google Drive ----

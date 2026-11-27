@@ -306,7 +306,18 @@
     "message": "That key isn't valid. Check that you copied it completely."
   },
   "licenseLimit": {
-    "message": "This key is already active on 3 computers. Deactivate it on one of them first."
+    "message": "This key has already been activated $ARG1$ times. Write to $ARG2$ and we'll reset it.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "licenseRefunded": {
+    "message": "This purchase was refunded, so the key no longer works."
   },
   "licenseWrong": {
     "message": "That key belongs to a different product."
@@ -327,7 +338,7 @@
     "message": "Your license is no longer valid (for example, after a refund)."
   },
   "confirmDeactivate": {
-    "message": "Deactivate SureTab Pro on this computer? You can activate it again later with your key."
+    "message": "Deactivate SureTab Pro on this computer? Activating it again later counts as a new activation."
   },
   "deactivatePro": {
     "message": "Deactivate Pro on this computer"

@@ -1,5 +1,5 @@
 import { KEY, load, addGroup, purgeOldTrash, exportData } from './lib/store.js';
-import { getPro, isProActive, validate } from './lib/license.js';
+import { getPro, isProActive, validate, LICENSE_ORIGIN } from './lib/license.js';
 import { getDrive, setDrive, backupNow, driveConfigured, GOOGLE_ORIGIN } from './lib/drive.js';
 import { mirror } from './lib/bookmarks.js';
 import { getMeta, setMeta, bump } from './lib/meta.js';
@@ -155,7 +155,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === 'drive-backup') runDriveBackup();
   if (alarm.name === 'license-check') {
     const pro = await getPro();
-    if (pro.licenseKey && (await chrome.permissions.contains({ origins: ['https://api.lemonsqueezy.com/*'] }))) validate();
+    if (pro.licenseKey && (await chrome.permissions.contains({ origins: [LICENSE_ORIGIN] }))) validate();
   }
 });
 
